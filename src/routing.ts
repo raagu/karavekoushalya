@@ -1,6 +1,12 @@
 import { programAreas, type Lang } from "./siteContent";
 
-export const pages = ["home", "about", "programs", "join"] as const;
+export const pages = [
+  "home",
+  "about",
+  "programs",
+  "join",
+  "december-12",
+] as const;
 export type Page = (typeof pages)[number];
 export type SiteLocation = {
   lang: Lang;

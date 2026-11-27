@@ -1,5 +1,6 @@
 import { intro, leadershipDescription, type Lang } from "./siteContent";
 import { pagePath, type SiteLocation, type Page } from "./routing";
+import { protest } from "./protestContent";
 
 export const siteOrigin = "https://karavekoushalya.com";
 export const crawlPolicy =
@@ -11,6 +12,9 @@ export const contentSecurityPolicy = [
   "img-src 'self' data:",
   "font-src 'self'",
   "connect-src 'self'",
+  // The router can reach the support page without a document reload.
+  // Permit only Google Forms frames; parent scripts and connections stay local.
+  "frame-src https://docs.google.com/forms/",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'none'",
@@ -22,6 +26,7 @@ const labels: Record<Page, Record<Lang, string>> = {
   about: { en: "About us", kn: "ನಮ್ಮ ಬಗ್ಗೆ" },
   programs: { en: "Our programs", kn: "ಕಾರ್ಯಕ್ರಮಗಳು" },
   join: { en: "Get involved", kn: "ನಮ್ಮೊಂದಿಗೆ ಸೇರಿ" },
+  "december-12": protest.navigation,
 };
 
 const titles: Record<Page, Record<Lang, string>> = {
@@ -41,6 +46,10 @@ const titles: Record<Page, Record<Lang, string>> = {
     en: "Guidance & Mentor Registration | Karave Koushalya",
     kn: "ಮಾರ್ಗದರ್ಶನ ಮತ್ತು ಮಾರ್ಗದರ್ಶಕರ ನೋಂದಣಿ | ಕರವೇ ಕೌಶಲ್ಯ",
   },
+  "december-12": {
+    en: `${protest.title.en} | Karave Koushalya`,
+    kn: `${protest.title.kn} | ಕರವೇ ಕೌಶಲ್ಯ`,
+  },
 };
 
 const descriptions: Record<Page, Record<Lang, string>> = {
@@ -53,6 +62,10 @@ const descriptions: Record<Page, Record<Lang, string>> = {
   join: {
     en: "Register for career guidance or contribute as a mentor through Karave Koushalya’s Google Forms. Company and partner registration is coming soon.",
     kn: "ಕರವೇ ಕೌಶಲ್ಯದ Google Forms ಮೂಲಕ ವೃತ್ತಿ ಮಾರ್ಗದರ್ಶನಕ್ಕಾಗಿ ಅಥವಾ ಮಾರ್ಗದರ್ಶಕರಾಗಿ ನೋಂದಾಯಿಸಿ. ಕಂಪನಿಗಳು ಮತ್ತು ಸಹಭಾಗಿಗಳ ನೋಂದಣಿ ಶೀಘ್ರದಲ್ಲೇ.",
+  },
+  "december-12": {
+    en: "Read about Karnataka Rakshana Vedike’s announced December 12, 2026 march for Kannadiga employment and record your support through the campaign’s Google Form.",
+    kn: "ಕನ್ನಡಿಗರ ಉದ್ಯೋಗಕ್ಕಾಗಿ ಕರ್ನಾಟಕ ರಕ್ಷಣಾ ವೇದಿಕೆ ಘೋಷಿಸಿರುವ 12 ಡಿಸೆಂಬರ್ 2026ರ ಹೋರಾಟದ ಬಗ್ಗೆ ತಿಳಿದು, Google Form ಮೂಲಕ ನಿಮ್ಮ ಬೆಂಬಲ ದಾಖಲಿಸಿ.",
   },
 };
 

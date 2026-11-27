@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { isolateGoogleForms } from "./googleFormFixture";
 
 // The requested yellow/red wordmark is a logotype (WCAG 1.4.3 exemption).
 // Exempt only colour-contrast nodes explicitly marked as part of that logo.
@@ -23,13 +24,14 @@ for (const language of ["kn", "en"] as const) {
     page,
   }) => {
     test.setTimeout(120_000);
+    await isolateGoogleForms(page.context());
     await page.goto("/");
     if (language === "en")
       await page.getByRole("link", { name: "English", exact: true }).click();
 
-    for (const route of ["home", "about", "programs", "join"]) {
+    for (const route of ["home", "about", "programs", "december-12", "join"]) {
       await test.step(route, async () => {
-        await page.goto(`/#/${route}`);
+        await page.goto(`/${language}/${route === "home" ? "" : `${route}/`}`);
         await page.evaluate(() => document.fonts.ready);
         if (route === "programs") {
           // Details remain optional to visitors, but their expanded content is audited too.

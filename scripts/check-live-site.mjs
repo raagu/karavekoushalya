@@ -17,13 +17,13 @@ async function get(url, options = {}) {
 }
 
 for (const lang of ["kn", "en"]) {
-  for (const page of ["", "about/", "programs/", "join/"]) {
+  for (const page of ["", "about/", "programs/", "join/", "december-12/"]) {
     const url = `${origin}/${lang}/${page}`;
     await check(url, async () => {
       const response = await get(url);
       if (response.status !== 200) throw new Error(`HTTP ${response.status}`);
       const html = await response.text();
-      if (!html.includes("<h1>") || !html.includes(`<html lang="${lang}">`))
+      if (!/<h1(?:\s|>)/.test(html) || !html.includes(`<html lang="${lang}">`))
         throw new Error("Missing pre-rendered content or incorrect language");
       if (!html.includes(`<link rel="canonical" href="${url}"`))
         throw new Error("Missing or incorrect canonical URL");
@@ -38,8 +38,8 @@ await check("sitemap and crawler access", async () => {
   ]);
   if (sitemap.status !== 200 || robots.status !== 200)
     throw new Error("Sitemap or robots.txt is unavailable");
-  if ([...(await sitemap.text()).matchAll(/<loc>/g)].length !== 8)
-    throw new Error("Sitemap must contain all eight canonical language pages");
+  if ([...(await sitemap.text()).matchAll(/<loc>/g)].length !== 10)
+    throw new Error("Sitemap must contain all ten canonical language pages");
   if (!(await robots.text()).includes(`Sitemap: ${origin}/sitemap.xml`))
     throw new Error("robots.txt is not advertising the sitemap");
 });

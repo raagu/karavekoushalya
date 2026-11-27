@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { isolateGoogleForms } from "../tests/googleFormFixture";
 
 const origin = "https://karavekoushalya.com";
-const pages = ["", "about/", "programs/", "join/"];
+const pages = ["", "about/", "programs/", "join/", "december-12/"];
 
 for (const language of ["kn", "en"] as const) {
   for (const path of pages) {
@@ -12,11 +13,12 @@ for (const language of ["kn", "en"] as const) {
     }) => {
       const context = await browser.newContext({ javaScriptEnabled: false });
       try {
+        await isolateGoogleForms(context);
         const page = await context.newPage();
         const response = await page.goto(`${baseURL}${language}/${path}`);
         expect(response?.status()).toBe(200);
         const html = await response!.text();
-        expect(html).toContain("<h1>");
+        expect(html).toMatch(/<h1(?:\s|>)/);
         expect(html).not.toContain('<div id="root"></div>');
         await expect(page.locator("main h1")).toBeVisible();
         await expect(page.locator("main h1")).toHaveCount(1);
@@ -107,7 +109,7 @@ for (const language of ["kn", "en"] as const) {
   }
 }
 
-test("sitemap lists all eight canonical pages and robots allows them", async ({
+test("sitemap lists all ten canonical pages and robots allows them", async ({
   request,
   baseURL,
 }) => {
@@ -121,8 +123,8 @@ test("sitemap lists all eight canonical pages and robots allows them", async ({
   const urls = [...(await sitemap.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(
     (match) => match[1],
   );
-  expect(urls).toHaveLength(8);
-  expect(new Set(urls).size).toBe(8);
+  expect(urls).toHaveLength(10);
+  expect(new Set(urls).size).toBe(10);
   for (const url of urls) {
     expect(url.startsWith(`${origin}/`)).toBe(true);
     expect(url).not.toContain("#");
