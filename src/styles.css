@@ -2725,56 +2725,58 @@ details[open] > summary > svg {
   }
 }
 
-/* December 12 campaign: scoped additions preserve the existing page theme. */
-.protest-hero {
-  padding-block: 30px 52px;
-  background: linear-gradient(115deg, #fffdf7 0%, #f1f5f9 100%);
-}
-.protest-hero .breadcrumbs {
-  margin-bottom: 18px;
-}
+/* December 12 campaign */
 .protest-hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(290px, 0.9fr);
+  grid-template-columns: minmax(0, 1.65fr) minmax(250px, 1fr);
   align-items: start;
-  gap: 74px;
+  gap: clamp(32px, 6vw, 74px);
 }
 .protest-hero h1 {
-  max-width: 730px;
+  max-width: 640px;
   font-family:
     "Noto Sans Kannada",
-    -apple-system,
-    BlinkMacSystemFont,
+    "Inter",
     sans-serif;
-  font-size: clamp(31px, 3.4vw, 47px);
-  line-height: 1.5;
+  font-size: clamp(34px, 4.1vw, 52px);
+  line-height: 1.2;
   letter-spacing: -0.035em;
   text-wrap: balance;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
+}
+.locale-kn .protest-hero h1 {
+  font-size: clamp(30px, 3.6vw, 46px);
+  line-height: 1.4;
 }
 .protest-support-statement {
-  max-width: 650px;
-  margin-bottom: 14px;
-  color: var(--navy);
-  font-weight: 600;
+  max-width: 620px;
+  margin-block: 18px 24px;
+  font-weight: 400;
 }
 .protest-event-date {
-  color: var(--navy);
-  font-size: clamp(22px, 2.1vw, 29px);
-  font-weight: 750;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--accent-ink);
+  font-size: clamp(15px, 1.5vw, 18px);
+  font-weight: 550;
   line-height: 1.5;
-  margin-bottom: 12px;
-  letter-spacing: -0.035em;
+}
+.protest-event-date::before {
+  content: "";
+  width: 18px;
+  height: 2px;
+  background: var(--gold);
 }
 .protest-hero .leadership-portrait {
-  width: min(100%, 360px);
-  justify-self: end;
+  width: min(100%, 350px);
+  justify-self: center;
 }
 .protest-hero .portrait-photo {
-  height: clamp(230px, 28vw, 350px);
+  height: clamp(220px, 27vw, 330px);
 }
 .protest-details {
-  max-width: 560px;
+  max-width: 620px;
   margin-top: 15px;
   font-size: 13px;
 }
@@ -2783,22 +2785,31 @@ details[open] > summary > svg {
   align-items: center;
   gap: 8px;
   width: fit-content;
-  padding-block: 6px;
+  padding-block: 8px;
   color: var(--navy);
   font-weight: 600;
   cursor: pointer;
+}
+.protest-details[open] summary svg {
+  transform: rotate(180deg);
 }
 .protest-details p {
   margin-top: 6px;
 }
 .protest-support {
+  max-width: 620px;
+  padding: 19px 21px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
   scroll-margin-top: 125px;
 }
 .protest-support label {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   color: var(--navy);
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 600;
 }
 .protest-support-controls {
   display: grid;
@@ -2817,37 +2828,32 @@ details[open] > summary > svg {
   font: inherit;
   font-size: max(16px, 1rem);
 }
+.protest-support-controls input:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
 .protest-support-controls :disabled {
   cursor: default;
   opacity: 0.65;
 }
 .protest-privacy {
   font-size: 12px;
-  line-height: 1.65;
-  margin-top: 8px;
-}
-@media (max-width: 960px) {
-  .protest-hero-grid {
-    gap: 32px;
-    grid-template-columns: minmax(0, 1.25fr) minmax(260px, 1fr);
-  }
-  .protest-hero h1 {
-    font-size: 32px;
-  }
+  line-height: 1.75;
+  margin-top: 10px;
 }
 @media (max-width: 680px) {
-  .protest-hero {
-    padding-block: 23px 26px;
-  }
   .protest-hero .breadcrumbs {
-    margin-bottom: 12px;
+    margin-bottom: 20px;
   }
   .protest-hero-grid {
     grid-template-columns: 1fr;
-    gap: 22px;
+    gap: 20px;
   }
-  .protest-event-date {
-    font-size: 26px;
+  .protest-support-statement {
+    margin-block: 15px 20px;
+  }
+  .protest-support {
+    padding: 15px;
   }
   .protest-hero .leadership-portrait {
     display: grid;

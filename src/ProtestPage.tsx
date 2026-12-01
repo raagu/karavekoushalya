@@ -35,7 +35,7 @@ export default function ProtestPage({ lang }: { lang: Lang }) {
 
   return (
     <div className="protest-page">
-      <section className="protest-hero" aria-labelledby="protest-title">
+      <section className="page-intro protest-hero" aria-labelledby="protest-title">
         <div className="container">
           <p className="breadcrumbs">
             <SiteLink page="home">{lang === "en" ? "Home" : "ಮುಖಪುಟ"}</SiteLink>
@@ -48,7 +48,7 @@ export default function ProtestPage({ lang }: { lang: Lang }) {
               <p className="protest-event-date">
                 <time dateTime="2026-12-12">{protest.date[lang]}</time>
               </p>
-              <p className="protest-support-statement">
+              <p className="page-description protest-support-statement">
                 {protest.supportStatement[lang]}
               </p>
               <form
