@@ -1,6 +1,7 @@
 import { intro, leadershipDescription, type Lang } from "./siteContent";
 import { pagePath, type SiteLocation, type Page } from "./routing";
 import { protest } from "./protestContent";
+import { supportEndpoint } from "./protestSupport";
 
 export const siteOrigin = "https://karavekoushalya.com";
 export const crawlPolicy =
@@ -12,12 +13,13 @@ export const contentSecurityPolicy = [
   "img-src 'self' data:",
   "font-src 'self'",
   "connect-src 'self'",
-  // The router can reach the support page without a document reload.
-  // Permit only Google Forms frames; parent scripts and connections stay local.
-  "frame-src https://docs.google.com/forms/",
+  "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'none'",
+  // The router reaches the campaign without a reload, so every page uses this policy.
+  supportEndpoint
+    ? `form-action ${supportEndpoint} https://script.googleusercontent.com`
+    : "form-action 'none'",
   "upgrade-insecure-requests",
 ].join("; ");
 
@@ -64,8 +66,8 @@ const descriptions: Record<Page, Record<Lang, string>> = {
     kn: "ಕರವೇ ಕೌಶಲ್ಯದ Google Forms ಮೂಲಕ ವೃತ್ತಿ ಮಾರ್ಗದರ್ಶನಕ್ಕಾಗಿ ಅಥವಾ ಮಾರ್ಗದರ್ಶಕರಾಗಿ ನೋಂದಾಯಿಸಿ. ಕಂಪನಿಗಳು ಮತ್ತು ಸಹಭಾಗಿಗಳ ನೋಂದಣಿ ಶೀಘ್ರದಲ್ಲೇ.",
   },
   "december-12": {
-    en: "Read about Karnataka Rakshana Vedike’s announced December 12, 2026 march for Kannadiga employment and record your support through the campaign’s Google Form.",
-    kn: "ಕನ್ನಡಿಗರ ಉದ್ಯೋಗಕ್ಕಾಗಿ ಕರ್ನಾಟಕ ರಕ್ಷಣಾ ವೇದಿಕೆ ಘೋಷಿಸಿರುವ 12 ಡಿಸೆಂಬರ್ 2026ರ ಹೋರಾಟದ ಬಗ್ಗೆ ತಿಳಿದು, Google Form ಮೂಲಕ ನಿಮ್ಮ ಬೆಂಬಲ ದಾಖಲಿಸಿ.",
+    en: "Read about Karnataka Rakshana Vedike’s announced December 12, 2026 march for Kannadiga employment and record your support for the campaign.",
+    kn: "ಕನ್ನಡಿಗರ ಉದ್ಯೋಗಕ್ಕಾಗಿ ಕರ್ನಾಟಕ ರಕ್ಷಣಾ ವೇದಿಕೆ ಘೋಷಿಸಿರುವ 12 ಡಿಸೆಂಬರ್ 2026ರ ಹೋರಾಟದ ಬಗ್ಗೆ ತಿಳಿದು, ಅಭಿಯಾನಕ್ಕೆ ನಿಮ್ಮ ಬೆಂಬಲ ದಾಖಲಿಸಿ.",
   },
 };
 

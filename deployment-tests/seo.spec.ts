@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { isolateGoogleForms } from "../tests/googleFormFixture";
+import { validateSupportEndpoint } from "../src/protestSupport";
 
 const origin = "https://karavekoushalya.com";
 const pages = ["", "about/", "programs/", "join/", "december-12/"];
@@ -13,7 +13,6 @@ for (const language of ["kn", "en"] as const) {
     }) => {
       const context = await browser.newContext({ javaScriptEnabled: false });
       try {
-        await isolateGoogleForms(context);
         const page = await context.newPage();
         const response = await page.goto(`${baseURL}${language}/${path}`);
         expect(response?.status()).toBe(200);
@@ -80,6 +79,23 @@ for (const language of ["kn", "en"] as const) {
         expect(policy).toContain("object-src 'none'");
         expect(policy).toContain("script-src 'self'");
         expect(policy).not.toContain("unsafe-inline");
+        if (path === "december-12/") {
+          const form = page.locator("#support-form");
+          const name = form.getByRole("textbox");
+          const action = await form.getAttribute("action");
+          await expect(form).toHaveAttribute("method", "post");
+          await expect(name).toHaveAttribute("required", "");
+          await expect(page.locator("main iframe")).toHaveCount(0);
+          expect(policy).toContain("frame-src 'none'");
+          if (action) {
+            expect(validateSupportEndpoint(action)).toBe(action);
+            expect(policy).toContain(`form-action ${action} `);
+            await expect(name).toBeEditable();
+          } else {
+            expect(policy).toContain("form-action 'none'");
+            await expect(name).toBeDisabled();
+          }
+        }
         const siteLinks = await page
           .locator("a[href]")
           .evaluateAll((links) =>
@@ -131,6 +147,36 @@ test("sitemap lists all ten canonical pages and robots allows them", async ({
     expect(url).not.toContain("?");
     const localUrl = `${baseURL}${url.slice(origin.length + 1)}`;
     expect((await request.get(localUrl)).status()).toBe(200);
+  }
+});
+
+test("production campaign POST works under the content security policy", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto(`${baseURL}kn/december-12/`);
+    const form = page.locator("#support-form");
+    const endpoint = await form.getAttribute("action");
+    test.skip(!endpoint, "This build has no configured campaign endpoint");
+    const destination = validateSupportEndpoint(endpoint!);
+    // Intercept all requests to Apps Script, including when testing a configured production build.
+    await context.route("https://script.google.com/**", async (route) => {
+      expect(route.request().url()).toBe(destination);
+      expect(route.request().method()).toBe("POST");
+      expect(new URLSearchParams(route.request().postData()!).get("name")).toBe("ಪರೀಕ್ಷಾ ಹೆಸರು");
+      await route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body: "<h1>Test confirmation</h1>",
+      });
+    });
+    await form.getByRole("textbox").fill("ಪರೀಕ್ಷಾ ಹೆಸರು");
+    await form.getByRole("button").click();
+    await expect(page.getByRole("heading", { name: "Test confirmation" })).toBeVisible();
+  } finally {
+    await context.close();
   }
 });
 

@@ -18,7 +18,7 @@ Open `http://127.0.0.1:5178`. Kannada is the default language. The English/Kanna
 - **Home:** a concise introduction, a transparent portrait of T. A. Narayana Gowda (ಟಿ ಎ ನಾರಾಯಣ ಗೌಡರು), vision, mission and three program summaries.
 - **About us:** the initiative’s purpose, leadership, principles and optional future direction.
 - **Our programs:** skills and certification, career guidance and mentorship, employment and entrepreneurship. Further details expand on request.
-- **Agraha campaign:** bilingual information about the announced 12 December 2026 march, with a dedicated Google Form for self-declared campaign support and an always-visible new-tab fallback.
+- **Agraha campaign:** bilingual information about the announced 12 December 2026 march, with a Name field and an I support button.
 - **Get involved:** three public options—people seeking guidance, mentors, and companies/partners. Guidance and mentor registration open their supplied Google Forms. Administrator access stays in the footer.
 
 Older career-pathway and mentorship links still open the relevant program information.
@@ -29,21 +29,22 @@ The presentation uses a compact header with aligned controls and a gold underlin
 
 ## Current scope
 
-Guidance registration links to `https://forms.gle/GD4aqzcX7ezvwxQj7`, and mentor registration links to `https://forms.gle/YnSzaPG25uEhjYDS9`. Both open in a new tab; registration details are handled by their external Google Forms. Partner and footer administrator options display **The option coming soon**. The website has no native first-party registration forms, accounts, analytics or database storage. Campaign support is collected only by its dedicated embedded Google Form. Only the language preference is stored in the browser.
+Guidance registration links to `https://forms.gle/GD4aqzcX7ezvwxQj7`, and mentor registration links to `https://forms.gle/YnSzaPG25uEhjYDS9`. Both open in a new tab. Partner and footer administrator options display **The option coming soon**. Campaign support goes from the website to Google Apps Script, which saves it in the existing campaign Google Form. Only the language preference is stored in the browser.
 
 Services and partnerships remain plans in development. No existing enrollment totals, unconfirmed partners, government approvals, guaranteed jobs or funding approvals are presented as achievements.
 
 ## Campaign support form setup
 
-Create a separate form in the organisation-controlled Google account. Never reuse the mentor or guidance form. The dedicated published responder URL goes in `protestSupportFormUrl` in `src/protestContent.ts`. A `forms.gle` short link must first be resolved to its public `https://docs.google.com/forms/d/e/.../viewform` address. The application validates the destination and removes prefilled answers, fragments and unrelated query parameters before using it.
+1. In the existing Agraha Google Form, keep one required **Short answer** question titled **ನಿಮ್ಮ ಹೆಸರು**. Remove the city, phone and checkbox questions. Set **Collect email addresses** to **Do not collect**, turn off **Limit to 1 response** and **View results summary**, and keep the form accepting responses. Keep the response spreadsheet private if linked.
+2. For a dedicated account, create a separate Google account and grant it **Editor** access to this form only. Sign in to that account and create a project at [Google Apps Script](https://script.google.com/). Copy the entire [Code.gs](apps-script/Code.gs) into the editor and save it.
+3. Under **Project Settings → Script properties**, add **AGRAHA_FORM_ID**. Use the ID between `/d/` and `/edit` in the form's **editor** URL. If the editor URL is `https://docs.google.com/forms/d/FORM_ID/edit`, the value is `FORM_ID`.
+4. In the editor, select **checkCampaignForm** from the function menu and click **Run**. Approve the Google Forms permission. Check the execution log for the readiness message. This check reads the form settings without creating a response.
+5. Choose **Deploy → New deployment → Web app**. Select **Execute as Me** and **Who has access: Anyone**, then deploy. Keep the project private. Copy the public web app URL ending in `/exec`. Opening it while signed out should show a link back to the campaign.
+6. Configure the public URL in `src/protestSupport.ts`. A local build can override it with `VITE_AGRAHA_SUPPORT_URL`. Updating the same Apps Script deployment version keeps its URL. If a replacement deployment gets a new URL, update the site configuration and redeploy GitHub Pages.
 
-Both campaign pages use the same Kannada Google Form. Its required fields are name, city or town, mobile number and a consent checkbox. The form describes how organisers use personal details and limits any reporting to aggregate counts. Phone entries are self-declared. The form records campaign support separately from march attendance.
+The website sends only the name, page language and a retry identifier. The confirmation page is hosted by Google and links back to the campaign. It confirms success after the Forms write succeeds. Apps Script keeps the form ID in its project settings and the account authorization on Google's side. The public code contains no account credentials. Tests intercept the website POST and use simulated Google services for the Apps Script.
 
-Publish for anyone with the link; disable **Limit to 1 response**, email collection and **View results summary**. Link responses to a private Google Sheet and limit collaborator access. Do not publish the response Sheet or its CSV. Google Forms owns submission handling and confirmation. The parent website never posts support data, inspects iframe answers, fabricates a success message or counts iframe loads as submissions. Its new-tab fallback is always visible.
-
-The page deliberately shows an unavailable notice when no dedicated form is configured. Do not publish the feature until its real form has been provided and checked while signed out. The readiness test fails for an empty form URL. Automated browser tests substitute the embedded document and never submit test endorsements to the live campaign form. The outer page and form URL validation are audited; the external form’s fields, consent, privacy settings and acceptance status remain the Google account owner’s responsibility.
-
-For the present version, review duplicate/suspicious submissions privately before reporting totals, retain access-controlled exports, and agree a retention/withdrawal process. No custom CAPTCHA, login requirement, live support counter or verified-person count is introduced. Keep the form’s statement stable once responses are collected; material changes need a new consent/versioning decision.
+For a signed-out end-to-end check, use a temporary copy of the form and deploy a separate test project against that copy. If using the campaign form directly, a successful submission creates a real response. Before reporting totals, account for duplicates and spam. The button discourages accidental repeat clicks and caches recent attempts. Anonymous visitors can still submit again, and Google enforces Apps Script quotas.
 
 ## Build and check
 
@@ -81,7 +82,7 @@ Every generated page contains its existing visible content, a language-specific 
 
 The delivery images use transparent lossless WebP encoding with responsive sizes; originals are retained. `scripts/optimize-images.py` reproduces the assets with Pillow in an isolated maintenance environment. No image-generation service or image-processing dependency is needed to build or run the website.
 
-Generated documents include a restrictive Content Security Policy and referrer policy. The policy permits this site’s scripts, styles, fonts and images plus Google Forms frames, disables plugins and native form submissions, and upgrades insecure subresource requests. Development builds omit the production CSP so Vite’s development tooling can work. A meta CSP does not provide server-side rate limiting, DDoS protection, HSTS or clickjacking headers.
+Generated documents include a restrictive Content Security Policy and referrer policy. The policy permits this site’s scripts, styles, fonts and images, blocks embedded frames and plugins, and restricts native form submissions to the configured Apps Script deployment and Google’s response origin. Development builds omit the production CSP so Vite’s development tooling can work. A meta CSP does not provide server-side rate limiting, DDoS protection, HSTS or clickjacking headers.
 
 `.github/workflows/site-health.yml` checks the published language pages, sitemap, crawler file, redirects and certificate expiry daily at 08:00 India time and on manual dispatch. `npm run check:live` runs the same read-only check locally. A missing HTTPS redirect or certificate issue correctly causes a failed health check; it must be fixed in the hosting account rather than hidden in application code. GitHub controls scheduled workflow execution and account notification preferences.
 

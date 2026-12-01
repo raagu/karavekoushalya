@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { cachedChromium } from "./tests/browser";
+import { testSupportEndpoint } from "./tests/campaignFixture";
 
 export default defineConfig({
   testDir: "./tests",
@@ -32,6 +33,7 @@ export default defineConfig({
   ],
   webServer: {
     command: "npm run dev -- --port 4173 --strictPort",
+    env: { VITE_AGRAHA_SUPPORT_URL: testSupportEndpoint },
     url: "http://127.0.0.1:4173",
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
