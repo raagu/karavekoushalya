@@ -36,9 +36,9 @@ Services and partnerships remain plans in development. No existing enrollment to
 ## Campaign support form setup
 
 1. In the existing Agraha Google Form, keep one required **Short answer** question titled **ನಿಮ್ಮ ಹೆಸರು**. Remove the city, phone and checkbox questions. Set **Collect email addresses** to **Do not collect**, turn off **Limit to 1 response** and **View results summary**, and keep the form accepting responses. Keep the response spreadsheet private if linked.
-2. For a dedicated account, create a separate Google account and grant it **Editor** access to this form only. Sign in to that account and create a project at [Google Apps Script](https://script.google.com/). Copy the entire [Code.gs](apps-script/Code.gs) into the editor and save it.
+2. Sign in to a Google account that can edit the form and create a project at [Google Apps Script](https://script.google.com/). Copy the entire [Code.gs](apps-script/Code.gs) into the editor and save it.
 3. Under **Project Settings → Script properties**, add **AGRAHA_FORM_ID**. Use the ID between `/d/` and `/edit` in the form's **editor** URL. If the editor URL is `https://docs.google.com/forms/d/FORM_ID/edit`, the value is `FORM_ID`.
-4. In the editor, select **checkCampaignForm** from the function menu and click **Run**. Approve the Google Forms permission. Check the execution log for the readiness message. This check reads the form settings without creating a response.
+4. In the editor, select **checkCampaignForm** from the function menu and click **Run**. Approve the Google Forms permission. The execution log should confirm that the form is ready and its response spreadsheet is linked. This check creates no response. If the log contains just start and finish notices, verify the function selected in **Executions**.
 5. Choose **Deploy → New deployment → Web app**. Select **Execute as Me** and **Who has access: Anyone**, then deploy. Keep the project private. Copy the public web app URL ending in `/exec`. Opening it while signed out should show a link back to the campaign.
 6. Configure the public URL in `src/protestSupport.ts`. A local build can override it with `VITE_AGRAHA_SUPPORT_URL`. Updating the same Apps Script deployment version keeps its URL. If a replacement deployment gets a new URL, update the site configuration and redeploy GitHub Pages.
 

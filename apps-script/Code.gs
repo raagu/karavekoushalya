@@ -1,10 +1,10 @@
 const nameLimit = 120;
 const campaignSite = "https://karavekoushalya.com";
+const campaignTitle = "ಆಗ್ರಹ ಅಭಿಯಾನ";
 const nameQuestionTitles = ["ನಿಮ್ಮ ಹೆಸರು", "Name"];
 
 const resultCopy = {
   en: {
-    title: "Agraha campaign",
     back: "Back to the campaign",
     start: "Record your support on the campaign page.",
     invalid: "Enter your name on the campaign page and submit it again.",
@@ -13,7 +13,6 @@ const resultCopy = {
     saved: "Thank you. Your support has been recorded.",
   },
   kn: {
-    title: "ಆಗ್ರಹ ಅಭಿಯಾನ",
     back: "ಅಭಿಯಾನದ ಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ",
     start: "ಅಭಿಯಾನದ ಪುಟದಲ್ಲಿ ನಿಮ್ಮ ಬೆಂಬಲವನ್ನು ದಾಖಲಿಸಿ.",
     invalid: "ಅಭಿಯಾನದ ಪುಟದಲ್ಲಿ ನಿಮ್ಮ ಹೆಸರನ್ನು ನಮೂದಿಸಿ, ಮತ್ತೆ ಸಲ್ಲಿಸಿ.",
@@ -28,8 +27,12 @@ function doGet(event) {
 }
 
 function checkCampaignForm() {
-  getCampaignForm_();
-  console.log("The Agraha form is ready to accept name-only responses.");
+  Logger.log("Checking the Agraha form. This check does not submit a response.");
+  const { form } = getCampaignForm_();
+  if (form.getDestinationType() !== FormApp.DestinationType.SPREADSHEET) {
+    throw new Error("Link the response sheet from the Google Form’s Responses tab.");
+  }
+  Logger.log("The Agraha form is ready to accept name-only responses. A response sheet is linked.");
 }
 
 function doPost(event) {
@@ -53,6 +56,7 @@ function doPost(event) {
 
   let cache;
   const key = "support:" + requestId;
+  let stage = "checking recent submissions";
   try {
     if (requestId) {
       cache = CacheService.getScriptCache();
@@ -67,10 +71,13 @@ function doPost(event) {
         lock.releaseLock();
       }
     }
-    saveSupport_(name);
+    stage = "checking the campaign form";
+    const { form, nameItem } = getCampaignForm_();
+    stage = "saving the Google Forms response";
+    form.createResponse().withItemResponse(nameItem.createResponse(name)).submit();
   } catch (error) {
     // Keep personal details and Google account configuration out of the logs.
-    console.error("Agraha support save failed. Check the form ID, access and form settings.");
+    console.error("Agraha support could not be saved while " + stage + ".");
     return supportResult_(lang, "error");
   }
 
@@ -86,30 +93,37 @@ function doPost(event) {
 
 function getCampaignForm_() {
   const formId = PropertiesService.getScriptProperties().getProperty("AGRAHA_FORM_ID");
-  if (!formId || !/^[A-Za-z0-9_-]+$/.test(formId)) throw new Error("Invalid form ID");
+  if (!formId || !/^[A-Za-z0-9_-]+$/.test(formId)) {
+    throw new Error("Set AGRAHA_FORM_ID in Script properties to the ID from the form’s editor URL.");
+  }
 
-  const form = FormApp.openById(formId);
+  let form;
+  try {
+    form = FormApp.openById(formId);
+  } catch (error) {
+    throw new Error("Apps Script could not open the form. Check AGRAHA_FORM_ID against the /edit URL and confirm that this Google account can edit the form.");
+  }
+  if (!form.isAcceptingResponses()) {
+    throw new Error("Turn on Accepting responses in the campaign form.");
+  }
+  if (form.collectsEmail()) {
+    throw new Error("Set Collect email addresses to Do not collect in the campaign form.");
+  }
+  if (form.hasLimitOneResponsePerUser()) {
+    throw new Error("Turn off Limit to 1 response in the campaign form.");
+  }
+  if (form.isPublishingSummary()) {
+    throw new Error("Turn off View results summary in the campaign form.");
+  }
   const items = form.getItems();
-  if (
-    !form.isAcceptingResponses() ||
-    form.collectsEmail() ||
-    form.hasLimitOneResponsePerUser() ||
-    form.isPublishingSummary() ||
-    items.length !== 1 ||
-    items[0].getType() !== FormApp.ItemType.TEXT
-  ) {
-    throw new Error("The campaign form needs one name field and private responses");
+  if (items.length !== 1 || items[0].getType() !== FormApp.ItemType.TEXT) {
+    throw new Error("Keep one Short answer question in the campaign form.");
   }
   const nameItem = items[0].asTextItem();
   if (!nameItem.isRequired() || !nameQuestionTitles.includes(nameItem.getTitle())) {
-    throw new Error("The name field is missing or optional");
+    throw new Error("Set the question title to ನಿಮ್ಮ ಹೆಸರು and turn on Required.");
   }
   return { form, nameItem };
-}
-
-function saveSupport_(name) {
-  const { form, nameItem } = getCampaignForm_();
-  form.createResponse().withItemResponse(nameItem.createResponse(name)).submit();
 }
 
 function supportLanguage_(value) {
@@ -129,8 +143,8 @@ function supportResult_(lang, status) {
       h1 { margin: 0 0 12px; font-size: 1.65rem; }
       a { color: #1e3a8a; font-weight: 650; }
     </style></head>
-    <body><main><h1>${text.title}</h1><p>${text[status]}</p>
+    <body><main><h1 lang="kn">${campaignTitle}</h1><p>${text[status]}</p>
     <a href="${campaignSite}/${lang}/december-12/">${text.back}</a>
     </main></body></html>`
-  ).setTitle(text.title).addMetaTag("viewport", "width=device-width, initial-scale=1");
+  ).setTitle(campaignTitle).addMetaTag("viewport", "width=device-width, initial-scale=1");
 }
