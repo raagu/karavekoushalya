@@ -2,10 +2,16 @@ import { intro, leadershipDescription, type Lang } from "./siteContent";
 import { pagePath, type SiteLocation, type Page } from "./routing";
 import { protest } from "./protestContent";
 import { supportEndpoint } from "./protestSupport";
+import { guidanceRegistration } from "./guidanceContent";
+import { guidanceEndpoint } from "./guidanceEndpoint";
 
 export const siteOrigin = "https://karavekoushalya.com";
 export const crawlPolicy =
   "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
+if (guidanceEndpoint && guidanceEndpoint === supportEndpoint) {
+  throw new Error("Guidance and campaign support require separate Apps Script deployments");
+}
+const formEndpoints = [supportEndpoint, guidanceEndpoint].filter(Boolean);
 export const contentSecurityPolicy = [
   "default-src 'self'",
   "script-src 'self'",
@@ -16,9 +22,9 @@ export const contentSecurityPolicy = [
   "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",
-  // The router reaches the campaign without a reload, so every page uses this policy.
-  supportEndpoint
-    ? `form-action ${supportEndpoint} https://script.googleusercontent.com`
+  // Site links can reach either form without loading a new document.
+  formEndpoints.length
+    ? `form-action ${formEndpoints.join(" ")} https://script.googleusercontent.com`
     : "form-action 'none'",
   "upgrade-insecure-requests",
 ].join("; ");
@@ -28,6 +34,7 @@ const labels: Record<Page, Record<Lang, string>> = {
   about: { en: "About us", kn: "ನಮ್ಮ ಬಗ್ಗೆ" },
   programs: { en: "Our programs", kn: "ಕಾರ್ಯಕ್ರಮಗಳು" },
   join: { en: "Get involved", kn: "ನಮ್ಮೊಂದಿಗೆ ಸೇರಿ" },
+  "guidance-registration": guidanceRegistration.title,
   "december-12": protest.navigation,
 };
 
@@ -48,6 +55,10 @@ const titles: Record<Page, Record<Lang, string>> = {
     en: "Guidance & Mentor Registration | Karave Koushalya",
     kn: "ಮಾರ್ಗದರ್ಶನ ಮತ್ತು ಮಾರ್ಗದರ್ಶಕರ ನೋಂದಣಿ | ಕರವೇ ಕೌಶಲ್ಯ",
   },
+  "guidance-registration": {
+    en: "Register for Career Guidance | Karave Koushalya",
+    kn: "ವೃತ್ತಿ ಮಾರ್ಗದರ್ಶನಕ್ಕಾಗಿ ನೋಂದಣಿ | ಕರವೇ ಕೌಶಲ್ಯ",
+  },
   "december-12": {
     en: `${protest.title.en} | Karave Koushalya`,
     kn: `${protest.title.kn} | ಕರವೇ ಕೌಶಲ್ಯ`,
@@ -62,9 +73,10 @@ const descriptions: Record<Page, Record<Lang, string>> = {
     kn: "ಕನ್ನಡಿಗರಿಗಾಗಿ ಕರವೇ ಕೌಶಲ್ಯದ ಪ್ರಸ್ತಾವಿತ ಕೌಶಲ್ಯ ಮತ್ತು ಪ್ರಮಾಣೀಕರಣ, ವೃತ್ತಿ ಮಾರ್ಗದರ್ಶನ, ಉದ್ಯೋಗ ಮತ್ತು ಉದ್ಯಮಶೀಲತೆ ಕಾರ್ಯಕ್ರಮಗಳ ಬಗ್ಗೆ ತಿಳಿಯಿರಿ.",
   },
   join: {
-    en: "Register for career guidance or contribute as a mentor through Karave Koushalya’s Google Forms. Company and partner registration is coming soon.",
-    kn: "ಕರವೇ ಕೌಶಲ್ಯದ Google Forms ಮೂಲಕ ವೃತ್ತಿ ಮಾರ್ಗದರ್ಶನಕ್ಕಾಗಿ ಅಥವಾ ಮಾರ್ಗದರ್ಶಕರಾಗಿ ನೋಂದಾಯಿಸಿ. ಕಂಪನಿಗಳು ಮತ್ತು ಸಹಭಾಗಿಗಳ ನೋಂದಣಿ ಶೀಘ್ರದಲ್ಲೇ.",
+    en: "Register for career guidance or contribute as a mentor with Karave Koushalya. Company and partner registration is coming soon.",
+    kn: "ಕರವೇ ಕೌಶಲ್ಯದ ವೃತ್ತಿ ಮಾರ್ಗದರ್ಶನಕ್ಕಾಗಿ ಅಥವಾ ಮಾರ್ಗದರ್ಶಕರಾಗಿ ನೋಂದಾಯಿಸಿ. ಕಂಪನಿಗಳು ಮತ್ತು ಸಹಭಾಗಿಗಳ ನೋಂದಣಿ ಶೀಘ್ರದಲ್ಲೇ.",
   },
+  "guidance-registration": guidanceRegistration.intro,
   "december-12": {
     en: "Read about Karnataka Rakshana Vedike’s announced December 12, 2026 march for Kannadiga employment and record your support for the campaign.",
     kn: "ಕನ್ನಡಿಗರ ಉದ್ಯೋಗಕ್ಕಾಗಿ ಕರ್ನಾಟಕ ರಕ್ಷಣಾ ವೇದಿಕೆ ಘೋಷಿಸಿರುವ 12 ಡಿಸೆಂಬರ್ 2026ರ ಹೋರಾಟದ ಬಗ್ಗೆ ತಿಳಿದು, ಅಭಿಯಾನಕ್ಕೆ ನಿಮ್ಮ ಬೆಂಬಲ ದಾಖಲಿಸಿ.",

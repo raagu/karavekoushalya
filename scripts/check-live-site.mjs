@@ -2,6 +2,7 @@
 import { connect } from "node:tls";
 
 const origin = "https://karavekoushalya.com";
+const languagePages = ["", "about/", "programs/", "join/", "guidance-registration/", "december-12/"];
 const failures = [];
 async function check(name, work) {
   try {
@@ -17,7 +18,7 @@ async function get(url, options = {}) {
 }
 
 for (const lang of ["kn", "en"]) {
-  for (const page of ["", "about/", "programs/", "join/", "december-12/"]) {
+  for (const page of languagePages) {
     const url = `${origin}/${lang}/${page}`;
     await check(url, async () => {
       const response = await get(url);
@@ -38,8 +39,8 @@ await check("sitemap and crawler access", async () => {
   ]);
   if (sitemap.status !== 200 || robots.status !== 200)
     throw new Error("Sitemap or robots.txt is unavailable");
-  if ([...(await sitemap.text()).matchAll(/<loc>/g)].length !== 10)
-    throw new Error("Sitemap must contain all ten canonical language pages");
+  if ([...(await sitemap.text()).matchAll(/<loc>/g)].length !== languagePages.length * 2)
+    throw new Error("Sitemap must contain every canonical page in both languages");
   if (!(await robots.text()).includes(`Sitemap: ${origin}/sitemap.xml`))
     throw new Error("robots.txt is not advertising the sitemap");
 });

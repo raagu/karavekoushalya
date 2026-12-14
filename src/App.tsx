@@ -40,7 +40,9 @@ import {
 } from "./routing";
 import { updateMetadata } from "./seo";
 import LeadershipPortrait from "./LeadershipPortrait";
+import GuidancePage from "./GuidancePage";
 import ProtestPage from "./ProtestPage";
+import { guidanceRegistration } from "./guidanceContent";
 import { protest } from "./protestContent";
 type RoleId = (typeof roles)[number]["id"];
 type LanguageProps = { lang: Lang };
@@ -49,6 +51,7 @@ const nav = {
   about: copy("About us", "ನಮ್ಮ ಬಗ್ಗೆ"),
   programs: copy("Our programs", "ಕಾರ್ಯಕ್ರಮಗಳು"),
   join: copy("Get involved", "ನಮ್ಮೊಂದಿಗೆ ಸೇರಿ"),
+  "guidance-registration": guidanceRegistration.title,
   "december-12": protest.navigation,
 };
 const programIcons = [BookOpen, Users, BriefcaseBusiness];
@@ -731,8 +734,8 @@ function JoinPage({
             <span aria-hidden="true" />
             <p>
               {lang === "en"
-                ? "Guidance and mentor registration use Google Forms. Partner registration is coming soon."
-                : "ಮಾರ್ಗದರ್ಶನ ಪಡೆಯಲು ಮತ್ತು ಮಾರ್ಗದರ್ಶಕರಾಗಿ ನೋಂದಾಯಿಸಲು Google Forms ಬಳಸಿ. ಸಹಭಾಗಿಗಳ ನೋಂದಣಿ ಶೀಘ್ರದಲ್ಲೇ."}
+                ? "Guidance and mentor registration are open. Partner registration is coming soon."
+                : "ಮಾರ್ಗದರ್ಶನ ಮತ್ತು ಮಾರ್ಗದರ್ಶಕರ ನೋಂದಣಿ ತೆರೆದಿದೆ. ಸಹಭಾಗಿಗಳ ನೋಂದಣಿ ಶೀಘ್ರದಲ್ಲೇ."}
             </p>
           </div>
           <div className="role-grid">
@@ -747,7 +750,12 @@ function JoinPage({
                     </span>
                     <h2>{role.title[lang]}</h2>
                     <p>{role.description[lang]}</p>
-                    {role.registrationUrl ? (
+                    {role.id === "mentee" ? (
+                      <SiteLink page="guidance-registration" className="text-link" data-testid="register-mentee">
+                        {role.action[lang]}
+                        <ArrowRight size={18} aria-hidden="true" />
+                      </SiteLink>
+                    ) : role.registrationUrl ? (
                       <a
                         className="text-link"
                         href={role.registrationUrl}
@@ -775,8 +783,8 @@ function JoinPage({
           <p className="privacy-note">
             <ArrowUpRight size={15} aria-hidden="true" />
             {lang === "en"
-              ? "Guidance and mentor registration links open Google Forms in a new tab."
-              : "ಮಾರ್ಗದರ್ಶನ ಮತ್ತು ಮಾರ್ಗದರ್ಶಕರ ನೋಂದಣಿ ಲಿಂಕ್‌ಗಳು Google Forms ಅನ್ನು ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತವೆ."}
+              ? "Mentor registration opens a Google Form in a new tab."
+              : "ಮಾರ್ಗದರ್ಶಕರ ನೋಂದಣಿಗೆ Google Form ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ."}
           </p>
         </div>
       </section>
@@ -992,6 +1000,8 @@ export default function App({
             <ProgramsPage lang={lang} />
           ) : route.page === "december-12" ? (
             <ProtestPage lang={lang} />
+          ) : route.page === "guidance-registration" ? (
+            <GuidancePage lang={lang} />
           ) : (
             <JoinPage lang={lang} onRegister={setRegistration} />
           )}

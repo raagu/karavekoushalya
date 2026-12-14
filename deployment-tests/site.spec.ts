@@ -75,7 +75,7 @@ for (const language of ["kn", "en"] as const) {
     expect(icon.headers()["content-type"]).toContain("image/png");
     await expect(page.getByTestId("register-mentee")).toHaveAttribute(
       "href",
-      "https://forms.gle/GD4aqzcX7ezvwxQj7",
+      new URL(`${language}/guidance-registration/`, baseURL).pathname,
     );
     const mentor = page.getByTestId("register-mentor");
     await expect(mentor).toHaveJSProperty("tagName", "A");

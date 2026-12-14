@@ -2725,6 +2725,88 @@ details[open] > summary > svg {
   }
 }
 
+.guidance-registration {
+  padding-block: 38px 64px;
+}
+.guidance-registration > .container {
+  max-width: 850px;
+}
+.guidance-form {
+  padding: clamp(18px, 4vw, 36px);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.guidance-form fieldset {
+  min-width: 0;
+  margin: 0 0 26px;
+  padding: 0;
+  border: 0;
+}
+.guidance-form fieldset + fieldset {
+  border-top: 1px solid var(--line);
+}
+.guidance-form legend {
+  display: block;
+  margin: 0 0 12px;
+  padding: 0;
+  color: var(--navy);
+  font-weight: 700;
+}
+.guidance-form fieldset + fieldset legend {
+  padding-right: 10px;
+}
+.guidance-required,
+.guidance-form #guidance-privacy,
+.guidance-fallback {
+  margin-bottom: 16px;
+  color: var(--body);
+  font-size: 14px;
+}
+.guidance-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 15px 20px;
+}
+.guidance-field label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 600;
+}
+.guidance-field label span {
+  color: var(--body);
+  font-weight: 400;
+}
+.guidance-field input,
+.guidance-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 9px 12px;
+  border: 1px solid #788498;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--navy);
+  font: inherit;
+  font-size: 16px;
+}
+.guidance-field :focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+.guidance-form :disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+@media (max-width: 620px) {
+  .guidance-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* December 12 campaign */
 .protest-hero-grid {
   display: grid;

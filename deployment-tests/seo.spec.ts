@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { validateSupportEndpoint } from "../src/protestSupport";
 
 const origin = "https://karavekoushalya.com";
-const pages = ["", "about/", "programs/", "join/", "december-12/"];
+const pages = ["", "about/", "programs/", "join/", "guidance-registration/", "december-12/"];
 
 for (const language of ["kn", "en"] as const) {
   for (const path of pages) {
@@ -79,9 +79,9 @@ for (const language of ["kn", "en"] as const) {
         expect(policy).toContain("object-src 'none'");
         expect(policy).toContain("script-src 'self'");
         expect(policy).not.toContain("unsafe-inline");
-        if (path === "december-12/") {
-          const form = page.locator("#support-form");
-          const name = form.getByRole("textbox");
+        if (path === "december-12/" || path === "guidance-registration/") {
+          const form = page.locator(path === "december-12/" ? "#support-form" : "#guidance-registration");
+          const name = form.locator('input[name="name"]');
           const action = await form.getAttribute("action");
           await expect(form).toHaveAttribute("method", "post");
           await expect(name).toHaveAttribute("required", "");
@@ -89,10 +89,17 @@ for (const language of ["kn", "en"] as const) {
           expect(policy).toContain("frame-src 'none'");
           if (action) {
             expect(validateSupportEndpoint(action)).toBe(action);
-            expect(policy).toContain(`form-action ${action} `);
+            const allowed = policy?.split("; ").find((directive) => directive.startsWith("form-action "));
+            expect(allowed?.split(" ")).toContain(action);
             await expect(name).toBeEditable();
+          } else if (path === "guidance-registration/") {
+            await expect(name).toBeEditable();
+            const stage = form.locator('select[name="stage"]');
+            await expect(stage).toBeEnabled();
+            await stage.selectOption("studying");
+            await expect(stage).toHaveValue("studying");
+            await expect(form.getByRole("button")).toBeDisabled();
           } else {
-            expect(policy).toContain("form-action 'none'");
             await expect(name).toBeDisabled();
           }
         }
@@ -125,7 +132,7 @@ for (const language of ["kn", "en"] as const) {
   }
 }
 
-test("sitemap lists all ten canonical pages and robots allows them", async ({
+test("sitemap lists every canonical page and robots allows them", async ({
   request,
   baseURL,
 }) => {
@@ -139,8 +146,8 @@ test("sitemap lists all ten canonical pages and robots allows them", async ({
   const urls = [...(await sitemap.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(
     (match) => match[1],
   );
-  expect(urls).toHaveLength(10);
-  expect(new Set(urls).size).toBe(10);
+  expect(urls).toHaveLength(pages.length * 2);
+  expect(new Set(urls).size).toBe(pages.length * 2);
   for (const url of urls) {
     expect(url.startsWith(`${origin}/`)).toBe(true);
     expect(url).not.toContain("#");
@@ -150,35 +157,51 @@ test("sitemap lists all ten canonical pages and robots allows them", async ({
   }
 });
 
-test("production campaign POST works under the content security policy", async ({
+for (const registration of [
+  { page: "december-12", form: "#support-form", fields: { name: "ಪರೀಕ್ಷಾ ಹೆಸರು" }, choices: {} },
+  {
+    page: "guidance-registration",
+    form: "#guidance-registration",
+    fields: { name: "ಪರೀಕ್ಷಾ ಹೆಸರು", mobile: "9876543210" },
+    choices: { stage: "studying", goal: "career-path", preferredLanguage: "kn" },
+  },
+]) {
+test(`production ${registration.page} POST works under the content security policy`, async ({
   browser,
   baseURL,
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   try {
     const page = await context.newPage();
-    await page.goto(`${baseURL}kn/december-12/`);
-    const form = page.locator("#support-form");
+    await page.goto(`${baseURL}kn/${registration.page}/`);
+    const form = page.locator(registration.form);
     const endpoint = await form.getAttribute("action");
-    test.skip(!endpoint, "This build has no configured campaign endpoint");
+    test.skip(!endpoint, "This build has no configured endpoint for this form");
     const destination = validateSupportEndpoint(endpoint!);
     // Intercept all requests to Apps Script, including when testing a configured production build.
     await context.route("https://script.google.com/**", async (route) => {
       expect(route.request().url()).toBe(destination);
       expect(route.request().method()).toBe("POST");
-      expect(new URLSearchParams(route.request().postData()!).get("name")).toBe("ಪರೀಕ್ಷಾ ಹೆಸರು");
+      const values = new URLSearchParams(route.request().postData()!);
+      expect(Object.fromEntries(values)).toMatchObject({ ...registration.fields, ...registration.choices, lang: "kn" });
       await route.fulfill({
         contentType: "text/html; charset=utf-8",
         body: "<h1>Test confirmation</h1>",
       });
     });
-    await form.getByRole("textbox").fill("ಪರೀಕ್ಷಾ ಹೆಸರು");
+    for (const [key, value] of Object.entries(registration.fields)) {
+      await form.locator(`input[name=${key}]`).fill(value!);
+    }
+    for (const [key, value] of Object.entries(registration.choices)) {
+      await form.locator(`select[name=${key}]`).selectOption(value!);
+    }
     await form.getByRole("button").click();
     await expect(page.getByRole("heading", { name: "Test confirmation" })).toBeVisible();
   } finally {
     await context.close();
   }
 });
+}
 
 test("query variants canonicalise correctly and unknown paths remain real 404s", async ({
   page,

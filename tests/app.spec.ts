@@ -74,27 +74,18 @@ test("home introduces leadership, vision and mission clearly", async ({
   await expect(page.locator("main")).not.toContainText("ತ.ನಾ.");
 });
 
-test("joining offers three public roles and links guidance and mentor registration to their supplied forms", async ({
+test("joining offers three public roles and preserves the mentor form link", async ({
   page,
 }) => {
   await english(page);
   await page.goto("/#/join");
-  const forms = [
-    {
-      id: "mentee",
-      url: "https://forms.gle/GD4aqzcX7ezvwxQj7",
-      en: "Register for guidance",
-      kn: "ಮಾರ್ಗದರ್ಶನಕ್ಕಾಗಿ ನೋಂದಣಿ",
-    },
-    {
-      id: "mentor",
-      url: "https://forms.gle/YnSzaPG25uEhjYDS9",
-      en: "Mentor registration",
-      kn: "ಮಾರ್ಗದರ್ಶಕರ ನೋಂದಣಿ",
-    },
-  ];
+  const mentor = {
+    url: "https://forms.gle/YnSzaPG25uEhjYDS9",
+    en: "Mentor registration",
+    kn: "ಮಾರ್ಗದರ್ಶಕರ ನೋಂದಣಿ",
+  };
   // Keep browser checks independent of the external form and never submit data.
-  await page.context().route(forms[1].url, (route) =>
+  await page.context().route(mentor.url, (route) =>
     route.fulfill({
       status: 200,
       contentType: "text/html",
@@ -113,21 +104,15 @@ test("joining offers three public roles and links guidance and mentor registrati
     );
     await expect(page.getByTestId("register-candidate")).toHaveCount(0);
     await expect(page.locator("main .administrator-row")).toHaveCount(0);
-    for (const form of forms) {
-      const registration = page.getByTestId(`register-${form.id}`);
-      await expect(registration).toHaveJSProperty("tagName", "A");
-      await expect(registration).toHaveAttribute("href", form.url);
-      await expect(registration).toHaveAttribute("target", "_blank");
-      await expect(registration).toHaveAttribute("rel", /noopener/);
-      await expect(registration).toHaveAttribute("rel", /noreferrer/);
-      await expect(registration).toContainText(
-        language === "en" ? form.en : form.kn,
-      );
-    }
+    const registration = page.getByTestId("register-mentor");
+    await expect(registration).toHaveAttribute("href", mentor.url);
+    await expect(registration).toHaveAttribute("target", "_blank");
+    await expect(registration).toHaveAttribute("rel", /noopener noreferrer/);
+    await expect(registration).toContainText(mentor[language]);
     const popupPromise = page.waitForEvent("popup");
     await page.getByTestId("register-mentor").click();
     const popup = await popupPromise;
-    await expect(popup).toHaveURL(forms[1].url);
+    await expect(popup).toHaveURL(mentor.url);
     await expect(popup).toHaveTitle("Mentor registration form");
     await expect(page.getByRole("dialog")).not.toBeVisible();
     await expect(page).toHaveURL(/\/(en|kn)\/join\/$/);

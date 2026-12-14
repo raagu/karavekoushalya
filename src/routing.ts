@@ -5,6 +5,7 @@ export const pages = [
   "about",
   "programs",
   "join",
+  "guidance-registration",
   "december-12",
 ] as const;
 export type Page = (typeof pages)[number];

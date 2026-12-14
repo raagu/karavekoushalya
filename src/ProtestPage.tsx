@@ -1,37 +1,13 @@
 import { ChevronDown } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
 import LeadershipPortrait from "./LeadershipPortrait";
 import { SiteLink } from "./navigation";
 import { protest } from "./protestContent";
 import { supportEndpoint, supportNameMaxLength } from "./protestSupport";
+import { useRegistrationSubmission } from "./useRegistrationSubmission";
 import type { Lang } from "./siteContent";
 
 export default function ProtestPage({ lang }: { lang: Lang }) {
-  const submitted = useRef(false);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    function restoreForm(event: PageTransitionEvent) {
-      if (event.persisted) {
-        submitted.current = false;
-        setSaving(false);
-      }
-    }
-    window.addEventListener("pageshow", restoreForm);
-    return () => window.removeEventListener("pageshow", restoreForm);
-  }, []);
-
-  function submitSupport(event: FormEvent<HTMLFormElement>) {
-    if (!supportEndpoint || submitted.current) {
-      event.preventDefault();
-      return;
-    }
-    const id = event.currentTarget.elements.namedItem("requestId");
-    if (id instanceof HTMLInputElement) id.value = crypto.randomUUID?.() ?? "";
-    submitted.current = true;
-    setSaving(true);
-  }
+  const { onSubmit, saving } = useRegistrationSubmission(supportEndpoint);
 
   return (
     <div className="protest-page">
@@ -56,7 +32,7 @@ export default function ProtestPage({ lang }: { lang: Lang }) {
                 className="protest-support"
                 action={supportEndpoint || undefined}
                 method="post"
-                onSubmit={submitSupport}
+                onSubmit={onSubmit}
               >
                 <label htmlFor="support-name">{protest.name[lang]}</label>
                 <div className="protest-support-controls">

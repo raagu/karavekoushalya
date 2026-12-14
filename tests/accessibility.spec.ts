@@ -27,7 +27,7 @@ for (const language of ["kn", "en"] as const) {
     if (language === "en")
       await page.getByRole("link", { name: "English", exact: true }).click();
 
-    for (const route of ["home", "about", "programs", "december-12", "join"]) {
+    for (const route of ["home", "about", "programs", "december-12", "guidance-registration", "join"]) {
       await test.step(route, async () => {
         await page.goto(`/${language}/${route === "home" ? "" : `${route}/`}`);
         await page.evaluate(() => document.fonts.ready);

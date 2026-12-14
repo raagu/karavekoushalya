@@ -19,7 +19,7 @@ Open `http://127.0.0.1:5178`. Kannada is the default language. The English/Kanna
 - **About us:** the initiative’s purpose, leadership, principles and optional future direction.
 - **Our programs:** skills and certification, career guidance and mentorship, employment and entrepreneurship. Further details expand on request.
 - **Agraha campaign:** bilingual information about the announced 12 December 2026 march, with a Name field and an I support button.
-- **Get involved:** three public options—people seeking guidance, mentors, and companies/partners. Guidance and mentor registration open their supplied Google Forms. Administrator access stays in the footer.
+- **Get involved:** three public options—people seeking guidance, mentors, and companies/partners. Guidance opens a bilingual registration page on the website. Mentor registration opens its Google Form. Administrator access stays in the footer.
 
 Older career-pathway and mentorship links still open the relevant program information.
 
@@ -29,7 +29,7 @@ The presentation uses a compact header with aligned controls and a gold underlin
 
 ## Current scope
 
-Guidance registration links to `https://forms.gle/GD4aqzcX7ezvwxQj7`, and mentor registration links to `https://forms.gle/YnSzaPG25uEhjYDS9`. Both open in a new tab. Partner and footer administrator options display **The option coming soon**. Campaign support goes from the website to Google Apps Script, which saves it in the existing campaign Google Form. Only the language preference is stored in the browser.
+Guidance registration posts to a dedicated Apps Script deployment backed by the existing guidance Google Form and its linked Sheet. Until an endpoint is configured, the registration page offers the existing Google Form. Mentor registration links to `https://forms.gle/YnSzaPG25uEhjYDS9` in a new tab. Partner and footer administrator options display **The option coming soon**. A separate Apps Script deployment handles campaign support. Only the language preference is stored in the browser.
 
 Services and partnerships remain plans in development. No existing enrollment totals, unconfirmed partners, government approvals, guaranteed jobs or funding approvals are presented as achievements.
 
@@ -46,6 +46,14 @@ The website sends only the name, page language and a retry identifier. The confi
 
 For a signed-out end-to-end check, use a temporary copy of the form and deploy a separate test project against that copy. If using the campaign form directly, a successful submission creates a real response. Before reporting totals, account for duplicates and spam. The button discourages accidental repeat clicks and caches recent attempts. Anonymous visitors can still submit again, and Google enforces Apps Script quotas.
 
+## Guidance registration setup
+
+1. Create a separate [Google Apps Script](https://script.google.com/) project using the Google account that can edit the existing [guidance form](https://forms.gle/GD4aqzcX7ezvwxQj7). Paste [Guidance.gs](apps-script/Guidance.gs) into the new project's script editor and save.
+2. In **Project Settings → Script properties**, set `GUIDANCE_FORM_ID` to the ID between `/d/` and `/edit` in the guidance form's editor URL. Keep the form accepting responses, its response Sheet linked, and automatic email collection, **Limit to 1 response** and **View results summary** off.
+3. Run **prepareGuidanceForm** in the editor and approve Forms access. The setup checks the form and sheet, keeps the existing contact questions and historical columns, makes the email question optional and adds missing guidance questions. It can be run again to verify the mapping. Running **checkGuidanceForm** verifies readiness and the existing Sheet link.
+4. Publish the project as a **Web app** with **Execute as Me** and **Who has access: Anyone**. Set `publishedGuidanceEndpoint` in `src/guidanceEndpoint.ts` to its public `/exec` URL. Override with `VITE_GUIDANCE_REGISTRATION_URL` when building a test version. Keep the form ID in Google Script properties.
+5. Verify the public endpoint while signed out, then confirm one approved test registration reaches the existing Google Form and linked Sheet. Automated tests use simulated Forms and intercept submissions.
+
 ## Build and check
 
 ```sh
@@ -56,13 +64,13 @@ npm run test:deployment
 npm run preview
 ```
 
-Production files are written to `dist/`. The React views are rendered at build time into complete HTML documents for `/kn/`, `/en/` and each language’s `about/`, `programs/`, `join/` and `december-12/` paths. GitHub Pages serves the directory indexes directly, so no SPA fallback or server runtime is required. The root landing page has `/kn/` as its canonical. Existing `#/home`, `#/about`, `#/programs`, `#/join`, `#/pathways` and `#/mentorship` links migrate to the matching clean language URL.
+Production files are written to `dist/`. The React views are rendered at build time into complete HTML documents for `/kn/`, `/en/` and each language’s `about/`, `programs/`, `join/`, `guidance-registration/` and `december-12/` paths. GitHub Pages serves the directory indexes directly, so no SPA fallback or server runtime is required. The root landing page has `/kn/` as its canonical. Existing `#/home`, `#/about`, `#/programs`, `#/join`, `#/pathways` and `#/mentorship` links migrate to the matching clean language URL.
 
 `npm run build:project` creates an independent compatibility build in `dist-project/` with `/karavekoushalya/` as its asset and navigation base. Only `dist/` is published to the custom domain.
 
 Browser checks cover desktop and mobile layouts, header alignment, Kannada/English persistence, leadership/vision/mission content, expandable program information, legacy links, registration dialogs, focus handling and automated accessibility. If needed, install the browser with `npx playwright install chromium`. The configuration can reuse an installed Chromium cache or `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
 
-The deployment checks serve `dist/` and `dist-project/` at isolated origins without a missing-file fallback. They verify all ten pages with JavaScript disabled, canonical and reciprocal language links, structured data, sharing metadata, the sitemap, robots.txt, security policy, real 404 responses, asset loading, client navigation, reloads, browser history and registration behaviour. Build both outputs before running these checks. The temporary test servers use ports 4174 and 4175; they are not production servers.
+The deployment checks serve `dist/` and `dist-project/` at isolated origins without a missing-file fallback. They verify all language pages with JavaScript disabled, canonical and reciprocal language links, structured data, sharing metadata, the sitemap, robots.txt, security policy, real 404 responses, asset loading, client navigation, reloads, browser history and registration behaviour. Build both outputs before running these checks. The temporary test servers use ports 4174 and 4175; they are not production servers.
 
 The requested yellow/red wordmark is a logotype. Accessibility checks apply the WCAG 1.4.3 logotype contrast exemption only to the marked name text; navigation, organisation subtitles, body text and all other accessibility rules remain checked.
 
@@ -78,7 +86,7 @@ Vite’s default asset base is `/`. The compatibility build uses `SITE_BASE_PATH
 
 ### Technical SEO and browser security
 
-Every generated page contains its existing visible content, a language-specific title and description, a canonical URL, reciprocal `kn`/`en`/`x-default` language links, Open Graph/Twitter preview metadata and accurate Organization/WebSite/WebPage structured data. Inner pages also contain breadcrumb structured data. No unsupported certifications, affiliations, reviews, dates or operating-program claims are added. `sitemap.xml` lists the ten canonical pages without invented update dates; `robots.txt` permits crawling and advertises the sitemap. Program focus queries use the main program page as their canonical.
+Every generated page contains its visible content, a language-specific title and description, a canonical URL, reciprocal `kn`/`en`/`x-default` language links, Open Graph/Twitter preview metadata and accurate Organization/WebSite/WebPage structured data. Inner pages also contain breadcrumb structured data. No unsupported certifications, affiliations, reviews, dates or operating-program claims are added. `sitemap.xml` lists the canonical pages without invented update dates; `robots.txt` permits crawling and advertises the sitemap. Program focus queries use the main program page as their canonical.
 
 The delivery images use transparent lossless WebP encoding with responsive sizes; originals are retained. `scripts/optimize-images.py` reproduces the assets with Pillow in an isolated maintenance environment. No image-generation service or image-processing dependency is needed to build or run the website.
 

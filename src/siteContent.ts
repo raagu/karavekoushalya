@@ -178,7 +178,6 @@ export const roles: Role[] = [
       "ಕೌಶಲ್ಯ, ವೃತ್ತಿ ಮಾರ್ಗದರ್ಶನ ಮತ್ತು ಅವಕಾಶಗಳನ್ನು ಬಯಸುವ ವಿದ್ಯಾರ್ಥಿಗಳು, ಉದ್ಯೋಗಾಕಾಂಕ್ಷಿಗಳು ಮತ್ತು ವೃತ್ತಿಪರರಿಗಾಗಿ.",
     ),
     action: copy("Register for guidance", "ಮಾರ್ಗದರ್ಶನಕ್ಕಾಗಿ ನೋಂದಣಿ"),
-    registrationUrl: guidanceRegistrationUrl,
   },
   {
     id: "mentor",
