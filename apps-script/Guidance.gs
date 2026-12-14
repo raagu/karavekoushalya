@@ -1,5 +1,8 @@
 // Use this file in a separate Apps Script project for guidance registration.
 const guidanceResponderUrl = "https://docs.google.com/forms/d/e/1FAIpQLScMHCEPxy_KMH3bPoVNGKsE6RYbfxFdiDqmg21-0QjoZXK4IA/viewform";
+const guidanceResumeByteLimit = 2000000;
+const guidanceResumeEncodedLimit = Math.ceil(guidanceResumeByteLimit * 4 / 3);
+const guidanceResumeLinkPattern = "^https://drive\\.google\\.com/file/d/[A-Za-z0-9_-]+/view$";
 const guidanceFields = {
   name: { title: "Full Name / ಪೂರ್ಣ ಹೆಸರು", existing: true, required: true, limit: 120 },
   mobile: { title: "WhatsApp Phone Number / ವಾಟ್ಸಾಪ್ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ", existing: true, required: true, limit: 32 },
@@ -38,6 +41,11 @@ const guidanceFields = {
   },
   qualification: { title: "Current course or highest qualification / ಪ್ರಸ್ತುತ ಕೋರ್ಸ್ ಅಥವಾ ಉನ್ನತ ವಿದ್ಯಾರ್ಹತೆ", required: false, limit: 160 },
   district: { title: "District where you live / ನೀವು ವಾಸಿಸುವ ಜಿಲ್ಲೆ", required: false, limit: 100 },
+  resumeLink: {
+    title: "Résumé PDF link / ರೆಸ್ಯೂಮ್ PDF ಲಿಂಕ್",
+    required: false,
+    serverOnly: true,
+  },
 };
 
 const guidanceResultCopy = {
@@ -46,18 +54,24 @@ const guidanceResultCopy = {
     back: "Return to guidance registration",
     start: "Register for guidance on the Karave Koushalya website.",
     invalid: "Check your name, mobile number and other required fields, then try again.",
+    invalidResume: "Use your browser’s Back button to choose one PDF up to 2 MB or submit without it.",
+    resumeError: "We couldn’t attach the résumé. Use your browser’s Back button to retry or submit without it.",
     saving: "Your registration may still be processing. Please wait before trying again.",
     error: "We couldn’t confirm your registration. Please return to the guidance page.",
     saved: "Thank you. Your guidance registration has been received.",
+    savedWithResume: "Thank you. Your guidance registration and résumé have been received.",
   },
   kn: {
     title: "ಮಾರ್ಗದರ್ಶನಕ್ಕಾಗಿ ನೋಂದಣಿ",
     back: "ನೋಂದಣಿ ಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ",
     start: "ಕರವೇ ಕೌಶಲ್ಯದ ವೆಬ್‌ಸೈಟ್‌ನಲ್ಲಿ ಮಾರ್ಗದರ್ಶನಕ್ಕಾಗಿ ನೋಂದಾಯಿಸಿ.",
     invalid: "ಹೆಸರು, ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಮತ್ತು ಇತರ ಕಡ್ಡಾಯ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಸಲ್ಲಿಸಿ.",
+    invalidResume: "ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಹಿಂದಕ್ಕೆ ಹೋಗಿ 2 MB ವರೆಗಿನ ಒಂದು PDF ಆಯ್ಕೆಮಾಡಿ ಅಥವಾ ಲಗತ್ತಿಲ್ಲದೆ ಸಲ್ಲಿಸಿ.",
+    resumeError: "ರೆಸ್ಯೂಮ್ ಲಗತ್ತಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಹಿಂದಕ್ಕೆ ಹೋಗಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಲಗತ್ತಿಲ್ಲದೆ ಸಲ್ಲಿಸಿ.",
     saving: "ನಿಮ್ಮ ನೋಂದಣಿ ಇನ್ನೂ ದಾಖಲಾಗುತ್ತಿರಬಹುದು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುವ ಮೊದಲು ಸ್ವಲ್ಪ ಕಾಯಿರಿ.",
     error: "ನಿಮ್ಮ ನೋಂದಣಿಯನ್ನು ಖಚಿತಪಡಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ನೋಂದಣಿ ಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ.",
     saved: "ಧನ್ಯವಾದಗಳು. ನಿಮ್ಮ ಮಾರ್ಗದರ್ಶನದ ನೋಂದಣಿಯನ್ನು ಸ್ವೀಕರಿಸಲಾಗಿದೆ.",
+    savedWithResume: "ಧನ್ಯವಾದಗಳು. ನಿಮ್ಮ ಮಾರ್ಗದರ್ಶನದ ನೋಂದಣಿ ಮತ್ತು ರೆಸ್ಯೂಮ್ ಸ್ವೀಕರಿಸಲಾಗಿದೆ.",
   },
 };
 
@@ -71,6 +85,7 @@ function prepareGuidanceForm() {
   lock.waitLock(5000);
   try {
     const form = openGuidanceForm_();
+    guidanceResumeFolder_();
     const items = findGuidanceItems_(form, true);
     const itemIds = {};
     for (const [key, field] of Object.entries(guidanceFields)) {
@@ -78,6 +93,10 @@ function prepareGuidanceForm() {
       if (!items[key]) {
         item.setTitle(field.title);
         if (field.choices) item.setChoiceValues(Object.values(field.choices));
+      }
+      if (field.serverOnly) {
+        item.setHelpText("The website fills this field when an applicant attaches a PDF.");
+        item.setValidation(FormApp.createTextValidation().requireTextMatchesPattern(guidanceResumeLinkPattern).build());
       }
       item.setRequired(field.required);
       itemIds[key] = item.getId();
@@ -98,7 +117,50 @@ function checkGuidanceForm() {
       throw new Error("Run prepareGuidanceForm to refresh the guidance field mapping and required settings.");
     }
   }
-  Logger.log("The existing guidance form is ready. Its response sheet is linked.");
+  guidanceResumeFolder_();
+  Logger.log("The guidance form, linked Sheet and restricted résumé folder are ready.");
+}
+
+// Run from the editor to test Drive writes and Forms linking without submitting a registration.
+function checkGuidanceResumeUpload() {
+  checkGuidanceForm();
+  const form = openGuidanceForm_();
+  const item = asGuidanceItem_(form.getItemById(guidanceItemIds_().resumeLink), guidanceFields.resumeLink);
+  const filename = "guidance-upload-check-" + Utilities.getUuid() + ".pdf";
+  const bytes = Utilities.base64DecodeWebSafe("JVBERi0xLjQKJSVFT0YK"); // %PDF-1.4 followed by %%EOF
+  const file = createGuidanceResumeFile_(bytes, filename);
+  try {
+    addGuidanceResumeLink_(form.createResponse(), item, file);
+  } finally {
+    file.setTrashed(true);
+  }
+  Logger.log("The résumé upload check passed. The temporary PDF was moved to Trash and no registration was submitted.");
+}
+
+function guidanceResumeFolder_() {
+  const id = PropertiesService.getScriptProperties().getProperty("GUIDANCE_RESUME_FOLDER_ID")?.trim();
+  if (!id || !/^[A-Za-z0-9_-]+$/.test(id)) {
+    throw new Error("Set GUIDANCE_RESUME_FOLDER_ID to the ID of the restricted Drive folder.");
+  }
+  const folder = DriveApp.getFolderById(id);
+  if (folder.isTrashed() || folder.getSharingAccess() !== DriveApp.Access.PRIVATE) {
+    throw new Error("Choose an active Drive folder with General access set to Restricted.");
+  }
+  return folder;
+}
+
+function createGuidanceResumeFile_(bytes, filename) {
+  const folder = guidanceResumeFolder_();
+  const blob = Utilities.newBlob(bytes, "application/pdf", filename);
+  return folder.createFile(blob);
+}
+
+function addGuidanceResumeLink_(response, item, file) {
+  if (file.getSharingAccess() !== DriveApp.Access.PRIVATE) {
+    throw new Error("The résumé file must have restricted access.");
+  }
+  const link = "https://drive.google.com/file/d/" + file.getId() + "/view";
+  response.withItemResponse(item.createResponse(link));
 }
 
 function openGuidanceForm_() {
@@ -170,9 +232,11 @@ function guidanceItemIds_() {
 
 function validateGuidance_(event) {
   const parameters = event?.parameter;
-  if (!event?.postData || !parameters || event.contentLength > 8192) return null;
+  const bodyLimit = 8192 + (parameters?.resumePdf ? guidanceResumeEncodedLimit : 0);
+  if (!event?.postData || !parameters || event.contentLength > bodyLimit) return null;
   const values = {};
   for (const [key, field] of Object.entries(guidanceFields)) {
+    if (field.serverOnly) continue;
     const value = (parameters[key] ?? "").normalize("NFC").trim();
     if (!value && !field.required) continue;
     if (field.choices) {
@@ -194,14 +258,40 @@ function validateGuidance_(event) {
   return values;
 }
 
+function decodeGuidanceResume_(encoded) {
+  if (encoded.length > guidanceResumeEncodedLimit || encoded.length % 4 === 1 ||
+      !/^[A-Za-z0-9_-]+$/.test(encoded)) return null;
+  try {
+    const padding = "=".repeat((4 - encoded.length % 4) % 4);
+    const bytes = Utilities.base64DecodeWebSafe(encoded + padding);
+    if (bytes.length > guidanceResumeByteLimit ||
+        String.fromCharCode(...bytes.slice(0, 5)) !== "%PDF-") return null;
+    const tail = String.fromCharCode(...bytes.slice(-1024)).replace(/[\x00\t\n\f\r ]+$/, "");
+    return tail.endsWith("%%EOF") ? bytes : null;
+  } catch {
+    return null;
+  }
+}
+
 function doPost(event) {
   const lang = guidanceLanguage_(event?.parameter?.lang);
+  const encodedResume = event?.parameter?.resumePdf ?? "";
   const values = validateGuidance_(event);
   const requestId = event?.parameter?.requestId ?? "";
   if (!values || (requestId && !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))) {
     return guidanceResult_(lang, "invalid");
   }
+  const resume = encodedResume ? decodeGuidanceResume_(encodedResume) : null;
+  if (encodedResume && (!resume || !requestId)) {
+    return guidanceResult_(lang, "invalidResume");
+  }
   let cache;
+  let reserved = false;
+  let attachment;
+  let submissionStarted = false;
+  let failureState = "error";
+  let operation = "reserving the request";
+  const successState = resume ? "savedWithResume" : "saved";
   const key = "guidance:" + requestId;
   try {
     if (requestId) {
@@ -212,10 +302,12 @@ function doPost(event) {
         const current = cache.get(key);
         if (current) return guidanceResult_(lang, current);
         cache.put(key, "saving", 360);
+        reserved = true;
       } finally {
         lock.releaseLock();
       }
     }
+    operation = "preparing the Form response";
     const form = openGuidanceForm_();
     const itemIds = guidanceItemIds_();
     const response = form.createResponse();
@@ -223,19 +315,41 @@ function doPost(event) {
       const item = asGuidanceItem_(form.getItemById(itemIds[field]), guidanceFields[field]);
       response.withItemResponse(item.createResponse(value));
     }
+    if (resume) {
+      failureState = "resumeError";
+      operation = "looking up the résumé link question";
+      const item = asGuidanceItem_(form.getItemById(itemIds.resumeLink), guidanceFields.resumeLink);
+      operation = "creating the PDF in the restricted Drive folder";
+      attachment = createGuidanceResumeFile_(resume, "guidance-" + requestId + ".pdf");
+      operation = "checking PDF access and linking it to the Form response";
+      addGuidanceResumeLink_(response, item, attachment);
+      failureState = "error";
+    }
+    operation = "submitting the Form response";
+    submissionStarted = true;
     response.submit();
   } catch {
-    console.error("Guidance registration could not be confirmed. Run checkGuidanceForm to verify the mapping.");
-    return guidanceResult_(lang, "error");
+    if (!submissionStarted) {
+      try {
+        // This file has no Form response pointing to it yet.
+        attachment?.setTrashed(true);
+        if (reserved) cache.remove(key);
+      } catch {
+        console.warn("Guidance upload cleanup could not be completed.");
+      }
+    }
+    // Preserve the private file if Forms may have accepted the response before failing.
+    console.error("Guidance registration could not be confirmed while " + operation + ".");
+    return guidanceResult_(lang, failureState);
   }
   if (cache) {
     try {
-      cache.put(key, "saved", 600);
+      cache.put(key, successState, 600);
     } catch {
       console.warn("Guidance registration saved. Retry protection could not be refreshed.");
     }
   }
-  return guidanceResult_(lang, "saved");
+  return guidanceResult_(lang, successState);
 }
 
 function guidanceLanguage_(value) {

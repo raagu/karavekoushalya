@@ -29,7 +29,7 @@ The presentation uses a compact header with aligned controls and a gold underlin
 
 ## Current scope
 
-Guidance registration posts to a dedicated Apps Script deployment backed by the existing guidance Google Form and its linked Sheet. Until an endpoint is configured, the registration page offers the existing Google Form. Mentor registration links to `https://forms.gle/YnSzaPG25uEhjYDS9` in a new tab. Partner and footer administrator options display **The option coming soon**. A separate Apps Script deployment handles campaign support. Only the language preference is stored in the browser.
+Guidance registration posts to a dedicated Apps Script deployment backed by the existing guidance Google Form and its linked Sheet. Applicants can optionally attach one PDF résumé up to 2 MB. Apps Script stores the PDF in restricted Drive storage and adds the file link to the response. Until an endpoint is configured, the registration page offers the existing Google Form. Mentor registration links to `https://forms.gle/YnSzaPG25uEhjYDS9` in a new tab. Partner and footer administrator options display **The option coming soon**. A separate Apps Script deployment handles campaign support. Only the language preference is stored in the browser.
 
 Services and partnerships remain plans in development. No existing enrollment totals, unconfirmed partners, government approvals, guaranteed jobs or funding approvals are presented as achievements.
 
@@ -50,9 +50,14 @@ For a signed-out end-to-end check, use a temporary copy of the form and deploy a
 
 1. Create a separate [Google Apps Script](https://script.google.com/) project using the Google account that can edit the existing [guidance form](https://forms.gle/GD4aqzcX7ezvwxQj7). Paste [Guidance.gs](apps-script/Guidance.gs) into the new project's script editor and save.
 2. In **Project Settings → Script properties**, set `GUIDANCE_FORM_ID` to the ID between `/d/` and `/edit` in the guidance form's editor URL. Keep the form accepting responses, its response Sheet linked, and automatic email collection, **Limit to 1 response** and **View results summary** off.
-3. Run **prepareGuidanceForm** in the editor and approve Forms access. The setup checks the form and sheet, keeps the existing contact questions and historical columns, makes the email question optional and adds missing guidance questions. It can be run again to verify the mapping. Running **checkGuidanceForm** verifies readiness and the existing Sheet link.
-4. Publish the project as a **Web app** with **Execute as Me** and **Who has access: Anyone**. Set `publishedGuidanceEndpoint` in `src/guidanceEndpoint.ts` to its public `/exec` URL. Override with `VITE_GUIDANCE_REGISTRATION_URL` when building a test version. Keep the form ID in Google Script properties.
-5. Verify the public endpoint while signed out, then confirm one approved test registration reaches the existing Google Form and linked Sheet. Automated tests use simulated Forms and intercept submissions.
+3. Create a dedicated Drive folder. Set **General access** to **Restricted** and grant access to the staff who handle guidance. Set `GUIDANCE_RESUME_FOLDER_ID` in **Script properties** to the ID from the folder URL after `/folders/`.
+4. Run **prepareGuidanceForm** in the editor and approve Forms and Drive access. The setup checks the folder and response destinations, keeps the earlier questions and responses, and adds the optional **Résumé PDF link** field. It can be run again to verify the mapping. Running **checkGuidanceForm** checks readiness without creating a response or file.
+5. Publish the project as a **Web app** with **Execute as Me** and **Who has access: Anyone**. When updating an existing installation, select **Deploy → Manage deployments → Edit → New version** to retain the same public `/exec` URL. The website uses `publishedGuidanceEndpoint` in `src/guidanceEndpoint.ts`. Override with `VITE_GUIDANCE_REGISTRATION_URL` for test builds. Keep both IDs in Google Script properties.
+6. Verify one approved résumé submission while signed out. Confirm the Form and linked Sheet contain the same response with a Drive link, authorized staff can open the PDF, and signed-out viewers get an access prompt. Test an attachment close to the 2 MB limit across the live HTTP connection. Automated tests intercept submissions and simulate Google Forms and Drive.
+
+If the website reports that it couldn’t attach the résumé, run **checkGuidanceResumeUpload** in the script editor. It verifies the mapping and attempts to create a temporary file and link it to a draft response. The check moves its test file to Trash and leaves the response Sheet untouched.
+
+The site sends optional PDF bytes to Apps Script alongside the form fields. The script checks the size, PDF signature and end marker before writing the file. The PDF stays in Drive and only its restricted link is recorded in Forms and Sheets. If writing to Drive fails, the applicant can retry or register without the attachment. A file created before an unconfirmed Forms write is kept private for reconciliation.
 
 ## Build and check
 

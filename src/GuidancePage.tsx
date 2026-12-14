@@ -3,6 +3,7 @@ import { guidanceEndpoint } from "./guidanceEndpoint";
 import { SiteLink } from "./navigation";
 import { guidanceRegistrationUrl, type Lang } from "./siteContent";
 import { useRegistrationSubmission } from "./useRegistrationSubmission";
+import GuidanceResume from "./GuidanceResume";
 
 function GuidanceFields({ fields, lang }: { fields: readonly GuidanceField[]; lang: Lang }) {
   return (
@@ -87,6 +88,7 @@ export default function GuidancePage({ lang }: { lang: Lang }) {
               <legend>{content.needsHeading[lang]}</legend>
               <GuidanceFields fields={guidanceNeedsFields} lang={lang} />
             </fieldset>
+            <GuidanceResume lang={lang} />
             <input type="hidden" name="lang" value={lang} />
             <input type="hidden" name="requestId" />
             <p id="guidance-privacy">{content.privacy[lang]}</p>
